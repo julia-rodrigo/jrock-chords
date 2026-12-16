@@ -12,14 +12,15 @@ const V=(rn,cn,iv,t=0)=>({rn,cn,iv,t});
 const VARS=[
  [V("","",[0,4,7]),V("maj7","maj7",[0,4,7,11],.2),V("add9","add9",[0,4,7,14],.1),V("6","6",[0,4,7,9]),V("sus2","sus2",[0,2,7],.3)],
  [V("m","m",[0,3,7]),V("m7","m7",[0,3,7,10],.1),V("m7(11)","m7(11)",[0,3,7,10,17],.2),V("m9","m9",[0,3,7,10,14],.2)],
- [V("m","m",[0,3,7]),V("m7","m7",[0,3,7,10],.1),V("7","7",[0,4,7,10],1)],
- [V("","",[0,4,7]),V("maj7","maj7",[0,4,7,11],.2),V("add9","add9",[0,4,7,14],.1),V("maj7(9)","maj7(9)",[0,4,7,11,14],.3),V("sus2","sus2",[0,2,7],.3)],
- [V("","",[0,4,7]),V("7","7",[0,4,7,10],.4),V("sus4","sus4",[0,5,7],.3),V("7sus4","7sus4",[0,5,7,10],.5)],
+ [V("m","m",[0,3,7]),V("m7","m7",[0,3,7,10],.1),V("7","7",[0,4,7,10],1),V("7(♯9)","7(♯9)",[0,4,7,10,15],1.1)],
+ [V("","",[0,4,7]),V("maj7","maj7",[0,4,7,11],.2),V("add9","add9",[0,4,7,14],.1),V("maj7(9)","maj7(9)",[0,4,7,11,14],.3),V("sus2","sus2",[0,2,7],.3),V("6","6",[0,4,7,9])],
+ [V("","",[0,4,7]),V("7","7",[0,4,7,10],.4),V("sus4","sus4",[0,5,7],.3),V("7sus4","7sus4",[0,5,7,10],.5),V("add11","add11",[0,4,7,17],.2)],
  [V("m","m",[0,3,7]),V("m7","m7",[0,3,7,10],.1),V("m7(11)","m7(11)",[0,3,7,10,17],.2),V("m9","m9",[0,3,7,10,14],.2)],
  [V("°","dim",[0,3,6]),V("m7♭5","m7♭5",[0,3,6,10],.1)]
 ];
-const KEYS=["C","G","D","A","E","F","B♭","E♭"];
-const KEYPC={C:0,G:7,D:2,A:9,E:4,F:5,"B♭":10,"E♭":3};
+const KEYS=["C","G","D","A","E","F","B♭","E♭","G♭"];
+const FLAT_KEYS=["F","B♭","E♭","G♭"];
+const KEYPC={C:0,G:7,D:2,A:9,E:4,F:5,"B♭":10,"E♭":3,"G♭":6};
 const SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const FL=["C","D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B"];
 const FAMNAME={T:"tonic",S:"subdominant",D:"dominant"};
@@ -42,7 +43,9 @@ const QUALS=[
  {k:"m9",suf:"m9",name:"minor 9",iv:[0,3,7,10,14]},
  {k:"m7(11)",suf:"m7(11)",name:"minor 11",iv:[0,3,7,10,17]},
  {k:"m7♭5",suf:"m7♭5",name:"half-diminished",iv:[0,3,6,10]},
- {k:"dim",suf:"°",name:"diminished",iv:[0,3,6]}
+ {k:"dim",suf:"°",name:"diminished",iv:[0,3,6]},
+ {k:"7(♯9)",suf:"7(♯9)",name:"7♯9",iv:[0,4,7,10,15]},
+ {k:"add11",suf:"add11",name:"add11",iv:[0,4,7,17]}
 ];
 function qualByKey(k){return QUALS.find(q=>q.k===k)}
 
@@ -97,39 +100,52 @@ function buildDrumPattern(style,n){
   return{kick,snare,hihat};
 }
 
-/* ---------- "Studies": Kessoku Band (結束バンド, Bocchi the Rock!) song excerpts.
-   Only chords taken from published chord charts — nothing invented, no lyrics or tab.
-   `checked` says which parts were verified and which come from an earlier reading.
-   {d,v} = {degree,variant} as in PRESETS; {custom:true,root,q} = borrowed chord. ---------- */
-const KESSOKU_SONGS=[
- {n:"Seishun Complex",jp:"青春コンプレックス",key:"F",
-  d:"Intro: Imaj7 – ♭VIIm7 – IVmaj7 – III7 – VIm9 – VIm7 (Fmaj7 – E♭m7 – B♭maj7 – A7 – Dm9 – Dm7). The ♭VIIm7 is borrowed, so it shows as a custom chord. The chart writes A7(♭13); the app plays a plain A7.",
+/* ---------- Song studies: chords from chord charts, split into the song's parts.
+   Nothing here is invented: `checked` says where each song's chords came from and what was simplified.
+   {d,v} = {degree,variant} as in PRESETS; {custom:true,root,q} = a chord outside the key (root is a
+   pitch class, C=0); `len` = beats (default: one bar). Each part has an optional `note` on how it works. ---------- */
+const C=(root,q,len)=>len==null?{custom:true,root,q}:{custom:true,root,q,len};
+const D=(d,v,len)=>len==null?{d,v}:{d,v,len};
+const SONGS=[
+ {n:"MILABO",jp:"",artist:"ずっと真夜中でいいのに。 (ZUTOMAYO)",key:"G♭",bpm:128,
+  d:"Key G♭ major (F♯ major spelled with sharps), 128 BPM, 4/4, with a funky \"push\": many chords land an 8th note before the beat. Almost every phrase starts on IV (B) instead of home (G♭), which keeps the song floating, and the colour comes from 6, maj7 and m7 chords plus a crunchy III7(♯9).",
+  checked:"From the chord chart you shared. Intro, main riff, chorus and interlude follow its bars; chords it pushes an 8th note early are placed on the beat. The verse comes from the lyric sheet, which has no bar lines, so its chords are in order but each is set to 2 beats — adjust by ear. No-chord (NC) breaks are left out.",
+  parts:[
+   {name:"Intro (piano riff)",bars:2,note:"IV6 – III7(♯9) – VIm7 – Vm7 – I, played twice. A version of the 丸サ進行 (\"Marunouchi Sadistic\" / \"Just the Two of Us\" progression). D♭m7 (Vm7) is borrowed from G♭ minor, so it shows as a custom chord.",
+    p:[D(3,5,2),D(2,3,2),D(5,1,2),C(1,"m7",1),D(0,0,1)]},
+   {name:"Main riff (whole band)",bars:4,note:"IV6 – V(add11) | VIm7 – IIIm, twice; the second time ends on III7(♯9), which pulls straight back to the start. The chart writes D♭(11) — the app calls it D♭add11.",
+    p:[D(3,5,2),D(4,4,2),D(5,1,2),D(2,0,2),D(3,5,2),D(4,4,2),D(5,1,2),D(2,3,2)]},
+   {name:"Verse",note:"Mostly the 王道進行 (Royal Road) IVmaj7 – V – IIIm7 – VIm. Fm7 – B♭7 is a ii–V that leads into E♭m (VIm), and G♭7 (I7) pulls toward B (IV). The section ends IIm7 – IIIm7 | IV – V.",
+    p:[D(3,1,2),D(4,0,2),D(2,1,2),D(5,0,2),C(5,"m7",2),D(2,2,2),D(5,0,2),C(6,"7",2),D(3,1,2),D(1,1,2),D(2,1,2),D(4,0,2),
+       D(3,1,2),D(4,0,2),D(5,0,2),C(5,"m7",2),D(3,1,2),D(4,0,2),D(2,1,2),D(1,1,2),D(2,1,2),D(3,0,2),D(4,0,2)]},
+   {name:"Chorus",bars:4,note:"IV6 – IIIm7 – IIm7 – Imaj7, one bar each: the bass walks down B – B♭ – A♭ – G♭ and only lands on home (I) at the very end.",
+    p:[D(3,5),D(2,1),D(1,1),D(0,1)]},
+   {name:"Interlude",bars:8,note:"IVmaj7 – V – VIm7 – I – IIm7 – IIIm7 – IVmaj7 – V, one bar each, so the bass keeps climbing. The chart's G♭/B♭ (G♭ with B♭ in the bass) plays as plain G♭.",
+    p:[D(3,1),D(4,0),D(5,1),D(0,0),D(1,1),D(2,1),D(3,1),D(4,0)]}
+  ]},
+ {n:"Seishun Complex",jp:"青春コンプレックス",artist:"結束バンド (Kessoku Band)",key:"F",bpm:190,
+  d:"The ♭VIIm7 is borrowed, so it shows as a custom chord. The chart writes A7(♭13); the app plays a plain A7.",
   checked:"Checked against the published chart (key F, BPM 190).",
-  sections:[["Intro", 6]],
-  p:[{d:0,v:1},{custom:true,root:3,q:"m7"},{d:3,v:1},{d:2,v:2},{d:5,v:3},{d:5,v:1}]},
- {n:"Guitar, Solitude, and a Blue Planet",jp:"ギターと孤独と蒼い惑星",key:"A",
-  d:"Intro/verse loop: VIm – V – I – V – IV – V – VIm (F♯m – E – A – E – D – E – F♯m).",
+  parts:[{name:"Intro",note:"Imaj7 – ♭VIIm7 – IVmaj7 – III7 – VIm9 – VIm7 (Fmaj7 – E♭m7 – B♭maj7 – A7 – Dm9 – Dm7).",p:[D(0,1),C(3,"m7"),D(3,1),D(2,2),D(5,3),D(5,1)]}]},
+ {n:"Guitar, Solitude, and a Blue Planet",jp:"ギターと孤独と蒼い惑星",artist:"結束バンド (Kessoku Band)",key:"A",bpm:193,
+  d:"",
   checked:"Key (A, BPM 193) and chord set checked against the published chart. The exact order comes from an earlier U-FRET reading and was not re-checked.",
-  sections:[["Intro/Verse", 7]],
-  p:[{d:5,v:0},{d:4,v:0},{d:0,v:0},{d:4,v:0},{d:3,v:0},{d:4,v:0},{d:5,v:0}]},
- {n:"Small Sea",jp:"小さな海",key:"C",
-  d:"Opening: I – V – IVadd9 – I (C – G/B – Fadd9 – C), repeating. The chart's G/B has B in the bass; the app plays a plain G.",
+  parts:[{name:"Intro/Verse",note:"VIm – V – I – V – IV – V – VIm (F♯m – E – A – E – D – E – F♯m).",p:[D(5,0),D(4,0),D(0,0),D(4,0),D(3,0),D(4,0),D(5,0)]}]},
+ {n:"Small Sea",jp:"小さな海",artist:"結束バンド (Kessoku Band)",key:"C",bpm:94,
+  d:"The chart's G/B has B in the bass; the app plays a plain G.",
   checked:"Checked against the published chart (key C, BPM 94).",
-  sections:[["Verse opening", 4]],
-  p:[{d:0,v:0},{d:4,v:0},{d:3,v:2},{d:0,v:0}]},
- {n:"A Rolling Stone, Morning Falls on You",jp:"転がる岩、君に朝が降る",key:"D",
-  d:"Verse: I – VIm – IV – I / I – VIm – IV – V (D – Bm – G – D / D – Bm – G – A in the Kessoku Band cover's key).",
+  parts:[{name:"Verse opening",note:"I – V – IVadd9 – I (C – G/B – Fadd9 – C), repeating.",p:[D(0,0),D(4,0),D(3,2),D(0,0)]}]},
+ {n:"A Rolling Stone, Morning Falls on You",jp:"転がる岩、君に朝が降る",artist:"結束バンド (Kessoku Band)",key:"D",
+  d:"",
   checked:"Key checked against the published chart (cover in D). Chords come from an earlier U-FRET reading and were not re-checked.",
-  sections:[["Verse", 8]],
-  p:[{d:0,v:0},{d:5,v:0},{d:3,v:0},{d:0,v:0},{d:0,v:0},{d:5,v:0},{d:3,v:0},{d:4,v:0}]},
- {n:"milky way",jp:"milky way",key:"G",
-  d:"Verse: I – V – I – IIm7, then VIm – V – IVmaj7 – I.",
+  parts:[{name:"Verse",note:"I – VIm – IV – I / I – VIm – IV – V (D – Bm – G – D / D – Bm – G – A).",p:[D(0,0),D(5,0),D(3,0),D(0,0),D(0,0),D(5,0),D(3,0),D(4,0)]}]},
+ {n:"milky way",jp:"milky way",artist:"結束バンド (Kessoku Band)",key:"G",
+  d:"",
   checked:"Not re-checked: comes from an earlier U-FRET reading; I could not find this chart again to confirm it.",
-  sections:[["Verse", 8]],
-  p:[{d:0,v:0},{d:4,v:0},{d:0,v:0},{d:1,v:1},{d:5,v:0},{d:4,v:0},{d:3,v:1},{d:0,v:0}]},
- {n:"That Band",jp:"あのバンド",key:"C",
-  d:"Verse: VIm7 – IVmaj7 – IIm7 – V, then pre-chorus VIm7 – IVmaj7 – IIIm7 into a borrowed ♭VII (B♭, custom chord).",
+  parts:[{name:"Verse",note:"I – V – I – IIm7, then VIm – V – IVmaj7 – I.",p:[D(0,0),D(4,0),D(0,0),D(1,1),D(5,0),D(4,0),D(3,1),D(0,0)]}]},
+ {n:"That Band",jp:"あのバンド",artist:"結束バンド (Kessoku Band)",key:"C",
+  d:"",
   checked:"Not re-checked: comes from an earlier U-FRET reading; I could not find this chart again to confirm it.",
-  sections:[["Verse/Pre-chorus", 8]],
-  p:[{d:5,v:1},{d:3,v:1},{d:1,v:1},{d:4,v:0},{d:5,v:1},{d:3,v:1},{d:2,v:1},{custom:true,root:10,q:""}]}
+  parts:[{name:"Verse/Pre-chorus",note:"VIm7 – IVmaj7 – IIm7 – V, then VIm7 – IVmaj7 – IIIm7 into a borrowed ♭VII (B♭, custom chord).",p:[D(5,1),D(3,1),D(1,1),D(4,0),D(5,1),D(3,1),D(2,1),C(10,"")]}]}
 ];
+SONGS.forEach(s=>{s.p=s.parts.flatMap(pt=>pt.p)});

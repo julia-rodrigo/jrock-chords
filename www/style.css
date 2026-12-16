@@ -103,3 +103,12 @@ body.noScroll{overflow:hidden}
 .menuList{display:flex;flex-direction:column;gap:8px}
 .menuList button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px}
 .menuList small{color:var(--muted);font-size:12px}
+.part{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.partHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.partHead em{font-style:normal;font-size:12px;color:var(--muted)}
+.partBtns{margin-left:auto;display:flex;gap:6px}
+.partBtns button{padding:5px 10px;font-size:13px}
+.songChords .songChord{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 6px 5px;min-width:64px}
+.songChord .diagram{color:var(--text);line-height:0;margin-bottom:2px}
+.songChord span{font-size:12px;color:var(--text)}
+.songChord small{font-size:10px;color:var(--amber)}

@@ -17,7 +17,9 @@ const SHAPES={
  "m9":    [0,2,0,0,0,2],
  "m7(11)":[0,0,0,0,0,0],   // plain full barre - the classic one-finger "m11/sus" sound
  "m7♭5":  [0,1,0,0,null,0],
- "dim":   [0,1,null,0,null,0]
+ "dim":   [0,1,null,0,null,0],
+ "7(♯9)": [0,2,0,1,null,3],   // E7♯9 on the E-shape: ♯9 on the top string, B string muted
+ "add11": [0,0,2,1,0,0]      // E-shape major with the 11th (open A-string position) added
 };
 function diagramSizePx(size){return {sm:{w:34,h:42},md:{w:46,h:56},lg:{w:66,h:80},xl:{w:92,h:112}}[size]||{w:46,h:56}}
 function chordDiagramSVG(rootPc,key,color,w,h){

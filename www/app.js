@@ -27,7 +27,7 @@ function save(){
 function snap(){hist.push(JSON.stringify(st.prog));if(hist.length>50)hist.shift()}
 
 /* ---------- note / chord helpers ---------- */
-function noteName(pc){const flat=["F","B♭","E♭"].includes(st.key);return (flat?FL:SH)[((pc%12)+12)%12]}
+function noteName(pc){const flat=FLAT_KEYS.includes(st.key);return (flat?FL:SH)[((pc%12)+12)%12]}
 function fam(d){return DEG[d].f}
 function famCol(d){return {T:"var(--T)",S:"var(--S)",D:"var(--D)"}[fam(d)]}
 function famHex(d){return {T:"#4ade80",S:"#5aa9e6",D:"#ef4d5f"}[fam(d)]}
@@ -75,7 +75,7 @@ function renderDrum(){$("drumStyle").innerHTML=DRUM_STYLES.map(s=>`<option value
 function renderInstrument(){$("instrument").innerHTML=INSTRUMENTS.map(i=>`<option value="${i.k}" ${i.k===st.instrument?"selected":""}>${i.label}</option>`).join("")}
 function renderPresets(){$("presets").innerHTML=PRESETS.map((p,i)=>`<button data-i="${i}">${p.n}</button>`).join("")}
 function renderSizeBtns(){document.querySelectorAll("#sizeBtns button").forEach(b=>b.classList.toggle("on",b.dataset.s===st.diagramSize))}
-function renderDiagModeBtns(){document.querySelectorAll("#diagModeBtns button").forEach(b=>b.classList.toggle("on",b.dataset.m===st.diagramMode))}
+function renderDiagModeBtns(){document.querySelectorAll("#diagModeBtns button, #studyDiagMode button").forEach(b=>b.classList.toggle("on",b.dataset.m===st.diagramMode))}
 
 /* ---------- progression ---------- */
 function renderProg(){
@@ -231,7 +231,7 @@ function playOpts(extra){
 function highlight(i){document.querySelectorAll(".chip").forEach(el=>el.classList.toggle("play",+el.dataset.i===i))}
 function play(){
   if(!st.prog.length)return;
-  if(playingSongIdx!==-1){playingSongIdx=-1;renderSongs()}
+  if(playingSong){playingSong="";renderSongs()}
   const chords=st.prog.map(toPlayable);
   $("play").textContent="■ Stop";
   AudioEngine.playProgression(chords,playOpts({onBeat:highlight,onDone:()=>{$("play").textContent="▶ Play";highlight(-1)}}));
@@ -314,7 +314,12 @@ $("mvR").onclick=()=>{const i=st.sel;if(i<st.prog.length-1){snap();[st.prog[i+1]
 $("clear").onclick=()=>{snap();st.prog=[];st.sel=null;stopPlay();render()};
 $("undo").onclick=()=>{if(!hist.length)return;st.prog=JSON.parse(hist.pop());st.sel=null;render()};
 $("presets").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;snap();st.prog=PRESETS[+b.dataset.i].p.map(([d,v])=>({d,v}));st.sel=null;render()});
-$("key").onchange=e=>{st.key=e.target.value;render()};
+// chords outside the key move with it, so the whole progression transposes together
+$("key").onchange=e=>{
+  const diff=KEYPC[e.target.value]-KEYPC[st.key];
+  st.prog.forEach(c=>{if(c.custom)c.root=((c.root+diff)%12+12)%12});
+  st.key=e.target.value;render();
+};
 $("bpm").oninput=e=>{st.bpm=+e.target.value;$("bpmv").textContent=e.target.value;save()};
 $("loop").onclick=e=>e.currentTarget.classList.toggle("on");
 $("timeSig").onchange=e=>{st.timeSigIdx=+e.target.value;save()};
@@ -322,6 +327,7 @@ $("drumStyle").onchange=e=>{st.drumStyle=e.target.value;save()};
 $("instrument").onchange=e=>{st.instrument=e.target.value;save()};
 $("sizeBtns").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.diagramSize=b.dataset.s;render()});
 $("diagModeBtns").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.diagramMode=b.dataset.m;render()});
+$("studyDiagMode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.diagramMode=b.dataset.m;render()});
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove("show"),2200)}
 function downloadBlob(blob,filename){
   const url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -448,27 +454,32 @@ $("savedList").addEventListener("click",e=>{
 /* ---------- studies: Kessoku Band ---------- */
 function songChordRoot(song,c){return c.custom?((c.root%12)+12)%12:(KEYPC[song.key]+DEG[c.d].off)%12}
 function songChordIv(c){return c.custom?qualByKey(c.q).iv:VARS[c.d][c.v].iv}
-function songToPlayable(song,c){return{iv:songChordIv(c),root:songChordRoot(song,c)}}
-let playingSongIdx=-1;
+function songToPlayable(song,c){return{iv:songChordIv(c),root:songChordRoot(song,c),len:c.len}}
+let playingSong="";
+function songDiagram(song,c){
+  const v=c.custom?null:VARS[c.d][c.v],key=c.custom?c.q:(v.rn==="°"?"dim":v.rn),piano=st.diagramMode==="piano";
+  return chordOrPianoSVG(st.diagramMode,songChordRoot(song,c),key,songChordIv(c),c.custom?"#c9a383":famHex(c.d),piano?84:34,piano?44:42);
+}
 function renderSongs(){
-  $("songsList").innerHTML=KESSOKU_SONGS.map((song,i)=>`
-    <div class="songCard">
+  $("songsList").innerHTML=SONGS.map((song,i)=>{
+    const playBtn=(k,label)=>{const id=k==null?`${i}`:`${i}:${k}`,on=playingSong===id;
+      return `<button data-i="${i}" ${k==null?"":`data-k="${k}"`} data-act="play" class="${on?"on":""}">${on?"■ Stop":"▶ "+label}</button>`};
+    return `<div class="songCard">
       <div class="t">${song.n}</div>
-      <div class="jp">${song.jp} · key of ${song.key}</div>
-      <div class="d">${song.d}</div>
-      ${song.checked?`<div class="chk">${song.checked}</div>`:""}
-      <div class="sub" style="margin:0 0 4px">Tap a chord to hear it and add it to your progression (in your key, ${st.key}):</div>
-      <div class="songChords">${song.p.map((c,j)=>`<button data-i="${i}" data-act="add" data-j="${j}" class="${c.custom?"fX":"f"+fam(c.d)}"><b>${c.custom?"":rn(c)}</b> ${songChordName(song,c)}</button>`).join("")}</div>
+      <div class="jp">${[song.jp,song.artist].filter(Boolean).join(" · ")} · key of ${song.key}${song.bpm?` · ${song.bpm} BPM`:""}</div>
+      ${song.d?`<div class="d">${song.d}</div>`:""}
+      <div class="chk">${song.checked}</div>
+      ${song.parts.map((pt,k)=>`<div class="part">
+        <div class="partHead"><b>${pt.name}</b>${pt.bars?`<em>${pt.bars} bars</em>`:""}<span class="partBtns">${playBtn(k,"Play")}<button data-i="${i}" data-k="${k}" data-act="load">Load</button></span></div>
+        ${pt.note?`<div class="d">${pt.note}</div>`:""}
+        <div class="songChords">${pt.p.map((c,j)=>`<button data-i="${i}" data-k="${k}" data-j="${j}" data-act="add" class="songChord ${c.custom?"fX":"f"+fam(c.d)}"><div class="diagram">${songDiagram(song,c)}</div><b>${c.custom?"&nbsp;":rn(c)}</b><span>${songChordName(song,c)}</span>${c.len!=null?`<small>${c.len===.5?"½":c.len} beat${c.len>1?"s":""}</small>`:""}</button>`).join("")}</div>
+      </div>`).join("")}
       ${songNextIdeas(song,i)}
-      ${song.sections?`<div class="sections">${song.sections.map(([name,len])=>`<span class="secTag">${name} <em>${len}</em></span>`).join("")}</div>`:""}
-      <div class="row">
-        <button data-i="${i}" data-act="play" class="${playingSongIdx===i?"on":""}">${playingSongIdx===i?"■ Stop":"▶ Play"}</button>
-        <button data-i="${i}" data-act="load" class="primary">Load into builder</button>
-      </div>
-    </div>`).join("");
+      <div class="row">${song.parts.length>1?playBtn(null,"Play all"):""}<button data-i="${i}" data-act="load" class="primary">Load ${song.parts.length>1?"all ":""}into builder</button></div>
+    </div>`}).join("");
 }
 function songChordName(song,c){
-  const pc=songChordRoot(song,c),names=["F","B♭","E♭"].includes(song.key)?FL:SH;
+  const pc=songChordRoot(song,c),names=FLAT_KEYS.includes(song.key)?FL:SH;
   return names[pc]+(c.custom?qualByKey(c.q).suf:VARS[c.d][c.v].cn);
 }
 function songNextIdeas(song,i){
@@ -486,26 +497,30 @@ function appendChord(c){
 }
 $("songsList").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  const i=+b.dataset.i,song=KESSOKU_SONGS[i];
+  const i=+b.dataset.i,song=SONGS[i],k=b.dataset.k!=null?+b.dataset.k:null;
+  const chords=k==null?song.p:song.parts[k].p;
   if(b.dataset.act==="add"){
-    const c=song.p[+b.dataset.j];
+    const c=song.parts[k].p[+b.dataset.j];
     const nc=c.custom?{custom:true,root:((c.root-KEYPC[song.key]+KEYPC[st.key])%12+12)%12,q:c.q}:{d:c.d,v:c.v};
-    appendChord(nc);toast(`Added ${chordTop(nc)} (${chordBottom(nc)==="custom"?"custom":chordBottom(nc)}) in ${st.key}`);
+    if(c.len!=null)nc.len=c.len;
+    appendChord(nc);toast(`Added ${chordTop(nc)}${nc.custom?"":" ("+chordBottom(nc)+")"} in ${st.key}`);
     return;
   }
   if(b.dataset.act==="idea"){const nc={d:+b.dataset.d,v:0};appendChord(nc);toast(`Added ${rn(nc)} (${cn(nc)})`);return}
   if(b.dataset.act==="play"){
-    if(playingSongIdx===i){AudioEngine.stop();playingSongIdx=-1;renderSongs();return}
+    const id=k==null?`${i}`:`${i}:${k}`;
+    if(playingSong===id){AudioEngine.stop();playingSong="";renderSongs();return}
     stopPlay();
-    const chords=song.p.map(c=>songToPlayable(song,c));
-    playingSongIdx=i;renderSongs();
-    AudioEngine.playProgression(chords,{bpm:st.bpm,timeSigBeats:4,drumStyle:st.drumStyle,instrument:st.instrument,loop:false,
-      onDone:()=>{playingSongIdx=-1;renderSongs()}});
+    playingSong=id;renderSongs();
+    AudioEngine.playProgression(chords.map(c=>songToPlayable(song,c)),{bpm:song.bpm||st.bpm,timeSigBeats:4,drumStyle:st.drumStyle,instrument:st.instrument,loop:false,
+      onDone:()=>{if(playingSong===id){playingSong="";renderSongs()}}});
     return;
   }
   snap();
-  st.key=song.key;st.prog=song.p.map(c=>c.custom?{...c}:{d:c.d,v:c.v});st.sel=null;
-  renderKey();render();toast(`Loaded "${song.n}"`);
+  st.key=song.key;st.prog=chords.map(c=>({...c}));st.sel=null;
+  st.timeSigIdx=TIME_SIGS.findIndex(t=>t.label==="4/4");
+  if(song.bpm){st.bpm=song.bpm;$("bpm").value=st.bpm;$("bpmv").textContent=st.bpm}
+  renderKey();renderTimeSig();render();toast(`Loaded ${k==null?`"${song.n}"`:`${song.n}: ${song.parts[k].name}`}`);
 });
 
 /* ---------- mic: listen & detect ---------- */

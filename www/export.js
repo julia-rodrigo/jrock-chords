@@ -41,14 +41,14 @@ function svgToImage(svg){
   const img=new Image();
   return new Promise((res,rej)=>{img.onload=()=>res(img);img.onerror=rej;img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s)});
 }
-async function chordSheetPNG(){
+async function chordSheetPNG(title){
   const cols=4,cw=250,ch=330,pad=50,head=150;
   const rows=Math.max(1,Math.ceil(st.prog.length/cols));
   const W=pad*2+cols*cw,H=head+rows*ch+pad;
   const cv=document.createElement("canvas");cv.width=W;cv.height=H;
   const g=cv.getContext("2d");
   g.fillStyle="#fbf7f2";g.fillRect(0,0,W,H);
-  g.fillStyle="#2a211b";g.font="700 44px Lexend, system-ui, sans-serif";g.fillText("J-Rock progression",pad,pad+38);
+  g.fillStyle="#2a211b";g.font="700 44px Lexend, system-ui, sans-serif";g.fillText(title||"J-Rock progression",pad,pad+38);
   g.fillStyle="#7a5b40";g.font="500 26px Lexend, system-ui, sans-serif";g.fillText(progTitle(),pad,pad+84);
   const piano=st.diagramMode==="piano";
   for(let i=0;i<st.prog.length;i++){
@@ -96,11 +96,11 @@ function buildMidi(){
 }
 
 /* ---- MusicXML sheet music: chord symbols over block chords, opens in MuseScore, Flat, Finale… ---- */
-const KEY_FIFTHS={C:0,G:1,D:2,A:3,E:4,F:-1,"B♭":-2,"E♭":-3};
+const KEY_FIFTHS={C:0,G:1,D:2,A:3,E:4,F:-1,"B♭":-2,"E♭":-3,"G♭":-6};
 const HARMONY_KIND={"":["major",""],"m":["minor","m"],"7":["dominant","7"],"m7":["minor-seventh","m7"],
   "maj7":["major-seventh","maj7"],"6":["major-sixth","6"],"add9":["major","add9"],"sus2":["suspended-second","sus2"],
   "sus4":["suspended-fourth","sus4"],"7sus4":["suspended-fourth","7sus4"],"maj7(9)":["major-ninth","maj9"],
-  "m9":["minor-ninth","m9"],"m7(11)":["minor-11th","m11"],"m7♭5":["half-diminished","m7b5"],"dim":["diminished","dim"]};
+  "m9":["minor-ninth","m9"],"m7(11)":["minor-11th","m11"],"m7♭5":["half-diminished","m7b5"],"dim":["diminished","dim"],"7(♯9)":["dominant","7(#9)"],"add11":["major","add11"]};
 function spell(pc){
   const flat=KEY_FIFTHS[st.key]<0;
   const S=[["C",0],["C",1],["D",0],["D",1],["E",0],["F",0],["F",1],["G",0],["G",1],["A",0],["A",1],["B",0]];
