@@ -108,19 +108,19 @@ const C=(root,q,len)=>len==null?{custom:true,root,q}:{custom:true,root,q,len};
 const D=(d,v,len)=>len==null?{d,v}:{d,v,len};
 const SONGS=[
  {n:"MILABO",jp:"",artist:"ずっと真夜中でいいのに。 (ZUTOMAYO)",key:"G♭",bpm:128,
-  d:"Key G♭ major (F♯ major spelled with sharps), 128 BPM, 4/4, with a funky \"push\": many chords land an 8th note before the beat. Almost every phrase starts on IV (B) instead of home (G♭), which keeps the song floating, and the colour comes from 6, maj7 and m7 chords plus a crunchy III7(♯9).",
+  d:"Key G♭ major (F♯ major spelled with sharps), 4/4, about 128 BPM (from ChordWiki and a MIDI transcription, not your chart), with a funky \"push\": many chords land an 8th note before the beat. Almost every phrase starts on IV (B) instead of home (G♭), which keeps the song floating, and the colour comes from 6, maj7 and m7 chords plus a crunchy III7(♯9).",
   checked:"From the chord chart you shared. Intro, main riff, chorus and interlude follow its bars; chords it pushes an 8th note early are placed on the beat. The verse comes from the lyric sheet, which has no bar lines, so its chords are in order but each is set to 2 beats — adjust by ear. No-chord (NC) breaks are left out.",
   parts:[
    {name:"Intro (piano riff)",bars:2,note:"IV6 – III7(♯9) – VIm7 – Vm7 – I, played twice. A version of the 丸サ進行 (\"Marunouchi Sadistic\" / \"Just the Two of Us\" progression). D♭m7 (Vm7) is borrowed from G♭ minor, so it shows as a custom chord.",
     p:[D(3,5,2),D(2,3,2),D(5,1,2),C(1,"m7",1),D(0,0,1)]},
-   {name:"Main riff (whole band)",bars:4,note:"IV6 – V(add11) | VIm7 – IIIm, twice; the second time ends on III7(♯9), which pulls straight back to the start. The chart writes D♭(11) — the app calls it D♭add11.",
+   {name:"Main riff (whole band)",bars:4,note:"IV6 – V(add11) | VIm7 – IIIm, twice; the second time ends on III7(♯9), which pulls straight back to the start. A later pass ends on E♭m9 instead. The chart writes D♭(11), which in Japanese chord charts means D♭ with an added 11th — the app calls it D♭add11.",
     p:[D(3,5,2),D(4,4,2),D(5,1,2),D(2,0,2),D(3,5,2),D(4,4,2),D(5,1,2),D(2,3,2)]},
    {name:"Verse",note:"Mostly the 王道進行 (Royal Road) IVmaj7 – V – IIIm7 – VIm. Fm7 – B♭7 is a ii–V that leads into E♭m (VIm), and G♭7 (I7) pulls toward B (IV). The section ends IIm7 – IIIm7 | IV – V.",
     p:[D(3,1,2),D(4,0,2),D(2,1,2),D(5,0,2),C(5,"m7",2),D(2,2,2),D(5,0,2),C(6,"7",2),D(3,1,2),D(1,1,2),D(2,1,2),D(4,0,2),
        D(3,1,2),D(4,0,2),D(5,0,2),C(5,"m7",2),D(3,1,2),D(4,0,2),D(2,1,2),D(1,1,2),D(2,1,2),D(3,0,2),D(4,0,2)]},
    {name:"Chorus",bars:4,note:"IV6 – IIIm7 – IIm7 – Imaj7, one bar each: the bass walks down B – B♭ – A♭ – G♭ and only lands on home (I) at the very end.",
     p:[D(3,5),D(2,1),D(1,1),D(0,1)]},
-   {name:"Interlude",bars:8,note:"IVmaj7 – V – VIm7 – I – IIm7 – IIIm7 – IVmaj7 – V, one bar each, so the bass keeps climbing. The chart's G♭/B♭ (G♭ with B♭ in the bass) plays as plain G♭.",
+   {name:"Interlude",bars:8,note:"IVmaj7 – V – VIm7 – I/III, then IIm7 – IIIm7 – IVmaj7 – V, one bar each: two climbing runs, the second walking back up to IV – V. The chart's G♭/B♭ (G♭ with B♭ in the bass) plays as plain G♭.",
     p:[D(3,1),D(4,0),D(5,1),D(0,0),D(1,1),D(2,1),D(3,1),D(4,0)]}
   ]},
  {n:"Seishun Complex",jp:"青春コンプレックス",artist:"結束バンド (Kessoku Band)",key:"F",bpm:190,
